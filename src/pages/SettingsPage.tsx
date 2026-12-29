@@ -54,8 +54,8 @@ export const SettingsPage: React.FC = () => {
           <label className="space-y-1 text-xs">
             <span className="font-semibold">AI Provider</span>
             <select value={settings.aiProvider} onChange={(e) => updateSettings({ aiProvider: e.target.value as any })} className="w-full rounded-xl border nx-surface-2 px-3 py-2 text-sm">
+              <option value="nvidia">NVIDIA NIM (Primary — Llama 3.3 70B / Nemotron)</option>
               <option value="gemini">Google Gemini (gemini-2.0-flash)</option>
-              <option value="nvidia">NVIDIA NIM (Llama 3.3 70B / Nemotron)</option>
               <option value="openai">OpenAI (gpt-4o-mini)</option>
               <option value="ollama">Local Ollama (Offline RTX 5060)</option>
             </select>

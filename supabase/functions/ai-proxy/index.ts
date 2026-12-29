@@ -20,7 +20,7 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
-    const { provider = 'gemini', model, systemPrompt = '', messages = [] } = await req.json();
+    const { provider = 'nvidia', model, systemPrompt = '', messages = [] } = await req.json();
 
     if (provider === 'gemini') {
       const apiKey = Deno.env.get('GEMINI_API_KEY');

@@ -11,9 +11,9 @@ const DEFAULT_SETTINGS: AppSettings = {
   corsProxyUrl: import.meta.env.VITE_CORS_PROXY_URL || '',
   supabaseUrl: import.meta.env.VITE_SUPABASE_URL || '',
   supabaseAnonKey: import.meta.env.VITE_SUPABASE_ANON_KEY || '',
-  aiProvider: (import.meta.env.VITE_DEFAULT_AI_PROVIDER as 'gemini' | 'nvidia' | 'openai' | 'ollama') || 'gemini',
+  aiProvider: (import.meta.env.VITE_DEFAULT_AI_PROVIDER as 'nvidia' | 'gemini' | 'openai' | 'ollama') || 'nvidia',
   aiApiKey: '',
-  aiModel: '',
+  aiModel: 'meta/llama-3.3-70b-instruct',
   aiProxyUrl: import.meta.env.VITE_AI_PROXY_URL || '',
   ollamaUrl: import.meta.env.VITE_OLLAMA_BASE_URL || 'http://127.0.0.1:11434',
   reader: {

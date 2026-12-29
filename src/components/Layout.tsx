@@ -30,7 +30,7 @@ interface Props {
 export const Layout: React.FC<Props> = ({ children, onOpenAI, onOpenReader }) => {
   const { settings, toggleTheme } = useSettings();
   const { library, recentSearches, pushRecentSearch, addOrUpdateBook } = useLibrary();
-  const { isAdmin } = useAuth();
+  const { isAdmin, user } = useAuth();
   const { book: activeAudio } = useAudio();
   const navigate = useNavigate();
 
@@ -226,9 +226,15 @@ export const Layout: React.FC<Props> = ({ children, onOpenAI, onOpenReader }) =>
                   ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-300'
                   : 'bg-white/[0.07] border-white/15 hover:bg-white/15'
               }`}
-              title="Switch between Guest and Admin accounts"
+              title="Sign in with Google or Admin account"
             >
-              {isAdmin ? <><Shield className="w-3.5 h-3.5" /> Admin</> : <><Eye className="w-3.5 h-3.5" /> Guest</>}
+              {isAdmin ? (
+                <><Shield className="w-3.5 h-3.5" /> Admin</>
+              ) : user ? (
+                <><UserCheck className="w-3.5 h-3.5" /> <span className="max-w-[90px] truncate">{user.user_metadata?.full_name || 'Account'}</span></>
+              ) : (
+                <><Eye className="w-3.5 h-3.5" /> Sign In</>
+              )}
             </NavLink>
           </div>
         </div>
