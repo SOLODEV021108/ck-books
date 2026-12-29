@@ -194,9 +194,10 @@ export interface AppSettings {
   corsProxyUrl: string;
   supabaseUrl: string;
   supabaseAnonKey: string;
-  aiProvider: 'ollama' | 'gemini' | 'openai';
+  aiProvider: 'gemini' | 'nvidia' | 'openai' | 'ollama';
   aiApiKey: string;
   aiModel: string;
+  aiProxyUrl: string;
   ollamaUrl: string;
   reader: ReaderSettings;
 }

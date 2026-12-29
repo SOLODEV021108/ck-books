@@ -1,30 +1,24 @@
 import React, { useRef, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
-  Home, Compass, Sparkles, Grid, Headphones, BookImage,
-  Library, ListChecks, BarChart3, User, Settings, ShieldCheck,
-  Search, Sun, Moon, Upload, Menu, X, Bot,
+  Search, Sun, Moon, Upload, Menu, X, Bot, Shield, UserCheck, Eye,
 } from 'lucide-react';
 import { useSettings } from '../contexts/SettingsContext';
 import { useLibrary } from '../contexts/LibraryContext';
+import { useAuth } from '../contexts/AuthContext';
 import { useAudio } from '../contexts/AudioContext';
 import { FileStore } from '../lib/storage';
 import { suggestAppleBooks } from '../lib/providers/appleBooks';
 import type { BookItem } from '../types';
 
-const NAV_ITEMS = [
-  { to: '/', label: 'Home', icon: Home },
-  { to: '/discover', label: 'Discover', icon: Compass },
-  { to: '/new-releases', label: 'New Releases', icon: Sparkles },
-  { to: '/categories', label: 'Categories', icon: Grid },
-  { to: '/audiobooks', label: 'Audiobooks', icon: Headphones },
-  { to: '/manga', label: 'Manga & Comics', icon: BookImage },
-  { to: '/library', label: 'My Library', icon: Library },
-  { to: '/lists', label: 'Reading Lists', icon: ListChecks },
-  { to: '/stats', label: 'Statistics', icon: BarChart3 },
-  { to: '/profile', label: 'Profile', icon: User },
-  { to: '/settings', label: 'Settings', icon: Settings },
-  { to: '/admin', label: 'Admin', icon: ShieldCheck },
+const BASE_NAV = [
+  { to: '/', label: 'Home' },
+  { to: '/discover', label: 'Explore' },
+  { to: '/new-releases', label: 'New' },
+  { to: '/categories', label: 'Genres' },
+  { to: '/audiobooks', label: 'Audio' },
+  { to: '/manga', label: 'Manga' },
+  { to: '/library', label: 'Library' },
 ];
 
 interface Props {
@@ -36,8 +30,10 @@ interface Props {
 export const Layout: React.FC<Props> = ({ children, onOpenAI, onOpenReader }) => {
   const { settings, toggleTheme } = useSettings();
   const { library, recentSearches, pushRecentSearch, addOrUpdateBook } = useLibrary();
+  const { isAdmin } = useAuth();
   const { book: activeAudio } = useAudio();
   const navigate = useNavigate();
+
   const [searchText, setSearchText] = useState('');
   const [liveHits, setLiveHits] = useState<BookItem[]>([]);
   const [showSuggest, setShowSuggest] = useState(false);
@@ -54,9 +50,8 @@ export const Layout: React.FC<Props> = ({ children, onOpenAI, onOpenReader }) =>
       return;
     }
     debounceRef.current = window.setTimeout(async () => {
-      const hits = await suggestAppleBooks(val, 6);
-      setLiveHits(hits);
-    }, 260);
+      setLiveHits(await suggestAppleBooks(val, 6));
+    }, 240);
   };
 
   const handleSearch = (e: React.FormEvent) => {
@@ -97,93 +92,67 @@ export const Layout: React.FC<Props> = ({ children, onOpenAI, onOpenReader }) =>
     onOpenReader(book);
   };
 
-  const sidebarContent = (
-    <div className="flex flex-col h-full">
-      <div className="p-4 flex items-center gap-2.5 border-b border-white/10">
-        <img src="./icon.svg" alt="CK BOOKS" className="w-8 h-8 rounded-lg" />
-        <div>
-          <span className="font-extrabold tracking-tight text-base">CK <span className="text-emerald-400">BOOKS</span></span>
-          <p className="text-[10px] nx-muted -mt-0.5 uppercase tracking-wider">Open Digital Library</p>
-        </div>
-      </div>
-
-      <nav className="flex-1 overflow-y-auto p-3 space-y-0.5">
-        {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end={to === '/'}
-            onClick={() => setMobileOpen(false)}
-            className={({ isActive }) =>
-              `flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-colors ${
-                isActive ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/25' : 'nx-muted hover:bg-white/5 hover:text-white'
-              }`
-            }
-          >
-            <Icon className="w-4 h-4 shrink-0" />
-            <span className="truncate">{label}</span>
-            {to === '/library' && library.length > 0 && (
-              <span className="ml-auto text-[10px] px-1.5 py-0.5 rounded-full bg-white/10">{library.length}</span>
-            )}
-          </NavLink>
-        ))}
-      </nav>
-
-      <div className="p-3 border-t border-white/10 space-y-2">
-        <button
-          onClick={() => fileRef.current?.click()}
-          className="w-full py-2 px-3 rounded-xl nx-accent-bg text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
-        >
-          <Upload className="w-3.5 h-3.5" /> Upload EPUB / PDF / TXT
-        </button>
-        <input ref={fileRef} type="file" accept=".epub,.pdf,.txt" hidden onChange={(e) => { handleFileUpload(e.target.files?.[0]); e.target.value = ''; }} />
-      </div>
-    </div>
-  );
+  const navItems = isAdmin
+    ? [...BASE_NAV, { to: '/settings', label: 'Keys' }, { to: '/admin', label: 'Admin' }]
+    : [...BASE_NAV, { to: '/lists', label: 'Lists' }, { to: '/stats', label: 'Stats' }];
 
   return (
-    <div className={`min-h-screen flex ${activeAudio ? 'pb-24' : ''}`}>
-      {/* Desktop Sidebar */}
-      <aside className="hidden lg:block w-60 shrink-0 border-r nx-surface sticky top-0 h-screen">
-        {sidebarContent}
-      </aside>
+    <div className={`min-h-screen flex flex-col ${activeAudio ? 'pb-24' : ''}`}>
+      {/* Apple TV+ Floating Frosted-Glass Top Navigation Bar */}
+      <header className="sticky top-0 z-40 atv-glass border-b">
+        <div className="max-w-[1440px] mx-auto px-4 lg:px-8 h-14 flex items-center gap-4">
+          <button onClick={() => setMobileOpen((v) => !v)} className="lg:hidden p-1.5 rounded-full hover:bg-white/10">
+            {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
 
-      {/* Mobile Drawer */}
-      {mobileOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div className="fixed inset-0 bg-black/60" onClick={() => setMobileOpen(false)} />
-          <aside className="relative w-64 max-w-[82vw] h-full border-r nx-surface z-10">
-            <button onClick={() => setMobileOpen(false)} className="absolute top-3 right-3 p-1.5 rounded-lg hover:bg-white/10">
-              <X className="w-4 h-4" />
-            </button>
-            {sidebarContent}
-          </aside>
-        </div>
-      )}
+          {/* Brand */}
+          <NavLink to="/" className="flex items-center gap-2 shrink-0 group">
+            <img src="./icon.svg" alt="CK BOOKS" className="w-7 h-7 rounded-lg" />
+            <span className="font-semibold tracking-tight text-[16px]">
+              CK <span className="opacity-70 font-normal">Books</span>
+            </span>
+          </NavLink>
 
-      {/* Content Area */}
-      <div className="flex-1 flex flex-col min-w-0">
-        <header className="sticky top-0 z-30 border-b nx-surface backdrop-blur-xl px-4 lg:px-6 py-3">
-          <div className="flex items-center gap-3">
-            <button onClick={() => setMobileOpen(true)} className="lg:hidden p-2 rounded-lg border nx-surface-2">
-              <Menu className="w-4 h-4" />
-            </button>
+          {/* Centered Apple TV+ Pill Navigation */}
+          <nav className="hidden lg:flex items-center gap-1 mx-auto px-1.5 py-1 rounded-full bg-white/[0.05] border border-white/[0.08]">
+            {navItems.map(({ to, label }) => (
+              <NavLink
+                key={to}
+                to={to}
+                end={to === '/'}
+                className={({ isActive }) =>
+                  `px-3.5 py-1 rounded-full text-[13px] font-medium transition-all ${
+                    isActive
+                      ? 'bg-white text-black shadow-sm'
+                      : 'nx-muted hover:text-white'
+                  }`
+                }
+              >
+                {label}
+                {to === '/library' && library.length > 0 && (
+                  <span className="ml-1 opacity-60 text-[11px]">{library.length}</span>
+                )}
+              </NavLink>
+            ))}
+          </nav>
 
-            <form onSubmit={handleSearch} className="relative flex-1 max-w-xl">
-              <Search className="w-4 h-4 nx-muted absolute left-3 top-1/2 -translate-y-1/2" />
+          {/* Right Utilities */}
+          <div className="flex items-center gap-2 ml-auto lg:ml-0">
+            <form onSubmit={handleSearch} className="relative hidden sm:block w-52 xl:w-64">
+              <Search className="w-3.5 h-3.5 nx-muted absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 value={searchText}
                 onFocus={() => setShowSuggest(true)}
                 onBlur={() => setTimeout(() => setShowSuggest(false), 180)}
                 onChange={(e) => onSearchChange(e.target.value)}
-                placeholder="Search any real book, author, ISBN-13…"
-                className="w-full pl-9 pr-4 py-2 rounded-xl border nx-surface-2 text-sm outline-none focus:border-emerald-500"
+                placeholder="Search any book…"
+                className="w-full pl-8 pr-3 py-1.5 rounded-full bg-white/[0.07] border border-white/10 text-[13px] outline-none focus:border-white/40 transition-colors"
               />
               {showSuggest && (liveHits.length > 0 || recentSearches.length > 0) && (
-                <div className="absolute top-full left-0 right-0 mt-1.5 rounded-xl border nx-surface shadow-2xl p-2 z-40 max-h-96 overflow-y-auto">
-                  {liveHits.length > 0 && (
+                <div className="absolute top-full right-0 w-80 mt-2 rounded-2xl border atv-glass shadow-2xl p-2 z-50 max-h-96 overflow-y-auto">
+                  {liveHits.length > 0 ? (
                     <>
-                      <p className="text-[10px] uppercase tracking-wider text-emerald-400 font-semibold px-2 py-1">Matching Real Books</p>
+                      <p className="text-[10px] uppercase tracking-wider nx-muted font-semibold px-2.5 py-1">Matching Books</p>
                       {liveHits.map((b) => (
                         <button
                           type="button"
@@ -194,9 +163,9 @@ export const Layout: React.FC<Props> = ({ children, onOpenAI, onOpenReader }) =>
                             pushRecentSearch(b.title);
                             navigate(`/discover?q=${encodeURIComponent(b.title)}`);
                           }}
-                          className="w-full text-left px-2 py-1.5 rounded-lg hover:bg-white/10 cursor-pointer flex items-center gap-2.5"
+                          className="w-full text-left px-2 py-1.5 rounded-xl hover:bg-white/10 cursor-pointer flex items-center gap-2.5"
                         >
-                          <div className="w-8 h-11 rounded bg-slate-800 overflow-hidden shrink-0">
+                          <div className="w-8 h-11 rounded-md bg-white/10 overflow-hidden shrink-0">
                             {b.cover && <img src={b.cover} alt="" className="w-full h-full object-cover" />}
                           </div>
                           <div className="min-w-0 flex-1">
@@ -206,11 +175,10 @@ export const Layout: React.FC<Props> = ({ children, onOpenAI, onOpenReader }) =>
                         </button>
                       ))}
                     </>
-                  )}
-                  {recentSearches.length > 0 && liveHits.length === 0 && (
+                  ) : (
                     <>
-                      <p className="text-[10px] uppercase tracking-wider nx-muted px-2 py-1">Recent Searches</p>
-                      {recentSearches.slice(0, 6).map((s) => (
+                      <p className="text-[10px] uppercase tracking-wider nx-muted px-2.5 py-1">Recent</p>
+                      {recentSearches.slice(0, 5).map((s) => (
                         <button
                           type="button"
                           key={s}
@@ -226,21 +194,82 @@ export const Layout: React.FC<Props> = ({ children, onOpenAI, onOpenReader }) =>
               )}
             </form>
 
-            <div className="ml-auto flex items-center gap-2">
-              <button onClick={onOpenAI} className="px-3 py-2 rounded-xl border nx-surface-2 hover:border-emerald-500 text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
-                <Bot className="w-4 h-4 text-emerald-400" /> <span className="hidden sm:inline">AI Assistant</span>
-              </button>
-              <button onClick={toggleTheme} className="p-2 rounded-xl border nx-surface-2 hover:border-emerald-500 cursor-pointer" title="Toggle theme">
-                {settings.appTheme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-              </button>
+            <button
+              onClick={() => fileRef.current?.click()}
+              className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.07] border border-white/10 text-xs font-medium hover:bg-white/15 cursor-pointer"
+              title="Upload local EPUB, PDF, or TXT"
+            >
+              <Upload className="w-3.5 h-3.5" /> Import
+            </button>
+            <input ref={fileRef} type="file" accept=".epub,.pdf,.txt" hidden onChange={(e) => { handleFileUpload(e.target.files?.[0]); e.target.value = ''; }} />
+
+            <button
+              onClick={onOpenAI}
+              className="p-2 rounded-full bg-white/[0.07] border border-white/10 hover:bg-white/15 cursor-pointer"
+              title="Gemini / AI Book Assistant"
+            >
+              <Bot className="w-4 h-4" />
+            </button>
+
+            <button
+              onClick={toggleTheme}
+              className="p-2 rounded-full bg-white/[0.07] border border-white/10 hover:bg-white/15 cursor-pointer"
+              title="Toggle appearance"
+            >
+              {settings.appTheme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </button>
+
+            <NavLink
+              to="/profile"
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
+                isAdmin
+                  ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-300'
+                  : 'bg-white/[0.07] border-white/15 hover:bg-white/15'
+              }`}
+              title="Switch between Guest and Admin accounts"
+            >
+              {isAdmin ? <><Shield className="w-3.5 h-3.5" /> Admin</> : <><Eye className="w-3.5 h-3.5" /> Guest</>}
+            </NavLink>
+          </div>
+        </div>
+
+        {/* Mobile Nav Drawer */}
+        {mobileOpen && (
+          <div className="lg:hidden border-t border-white/10 px-4 py-3 space-y-2 atv-glass">
+            <form onSubmit={handleSearch} className="sm:hidden flex gap-2 mb-2">
+              <input
+                value={searchText}
+                onChange={(e) => onSearchChange(e.target.value)}
+                placeholder="Search any book…"
+                className="flex-1 px-3 py-2 rounded-full bg-white/10 border border-white/15 text-sm outline-none"
+              />
+              <button className="px-4 py-2 rounded-full bg-white text-black text-xs font-semibold">Go</button>
+            </form>
+            <div className="flex flex-wrap gap-1.5">
+              {navItems.map(({ to, label }) => (
+                <NavLink
+                  key={to}
+                  to={to}
+                  end={to === '/'}
+                  onClick={() => setMobileOpen(false)}
+                  className={({ isActive }) =>
+                    `px-3 py-1.5 rounded-full text-xs font-medium ${isActive ? 'bg-white text-black' : 'bg-white/10'}`
+                  }
+                >
+                  {label}
+                </NavLink>
+              ))}
+              <NavLink to="/profile" onClick={() => setMobileOpen(false)} className="px-3 py-1.5 rounded-full text-xs font-medium bg-white/10 inline-flex items-center gap-1">
+                <UserCheck className="w-3 h-3" /> Account
+              </NavLink>
             </div>
           </div>
-        </header>
+        )}
+      </header>
 
-        <main className="flex-1 p-4 lg:p-6 max-w-[1440px] w-full mx-auto">
-          {children}
-        </main>
-      </div>
+      <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 lg:px-8 py-6">
+        {children}
+      </main>
     </div>
   );
 };

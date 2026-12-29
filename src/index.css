@@ -1,27 +1,29 @@
 @import "tailwindcss";
 
 :root {
-  --nx-bg: #0b0d11;
-  --nx-surface: #12151c;
-  --nx-surface-2: #191d26;
-  --nx-border: #252b38;
-  --nx-text: #f3f4f6;
-  --nx-muted: #94a3b8;
-  --nx-accent: #10b981;
-  --nx-accent-hover: #34d399;
-  --nx-accent-soft: rgba(16, 185, 129, 0.14);
+  --nx-bg: #000000;
+  --nx-surface: #111113;
+  --nx-surface-2: #1c1c1f;
+  --nx-glass: rgba(20, 20, 22, 0.72);
+  --nx-border: rgba(255, 255, 255, 0.1);
+  --nx-text: #f5f5f7;
+  --nx-muted: #98989f;
+  --nx-accent: #f5f5f7;
+  --nx-accent-hover: #ffffff;
+  --nx-accent-soft: rgba(255, 255, 255, 0.12);
 }
 
 html.light {
-  --nx-bg: #f6f7f9;
+  --nx-bg: #f5f5f7;
   --nx-surface: #ffffff;
-  --nx-surface-2: #eef1f5;
-  --nx-border: #dfe4ec;
-  --nx-text: #111827;
-  --nx-muted: #5b6472;
-  --nx-accent: #059669;
-  --nx-accent-hover: #047857;
-  --nx-accent-soft: rgba(5, 150, 105, 0.12);
+  --nx-surface-2: #e8e8ed;
+  --nx-glass: rgba(255, 255, 255, 0.78);
+  --nx-border: rgba(0, 0, 0, 0.1);
+  --nx-text: #1d1d1f;
+  --nx-muted: #6e6e73;
+  --nx-accent: #1d1d1f;
+  --nx-accent-hover: #000000;
+  --nx-accent-soft: rgba(0, 0, 0, 0.08);
 }
 
 * {
@@ -31,10 +33,12 @@ html.light {
 html, body {
   background-color: var(--nx-bg);
   color: var(--nx-text);
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", system-ui, sans-serif;
   margin: 0;
   padding: 0;
   overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  letter-spacing: -0.011em;
 }
 
 .font-serif-book {
@@ -51,22 +55,55 @@ html, body {
   border-color: var(--nx-border);
 }
 
+.atv-glass {
+  background-color: var(--nx-glass);
+  backdrop-filter: saturate(180%) blur(28px);
+  -webkit-backdrop-filter: saturate(180%) blur(28px);
+  border-color: var(--nx-border);
+}
+
 .nx-muted {
   color: var(--nx-muted);
 }
 
 .nx-accent-bg {
   background-color: var(--nx-accent);
-  color: #04130d;
+  color: var(--nx-bg);
 }
 .nx-accent-bg:hover {
   background-color: var(--nx-accent-hover);
 }
 
+.atv-shelf {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding-bottom: 8px;
+  scrollbar-width: none;
+}
+.atv-shelf::-webkit-scrollbar {
+  display: none;
+}
+.atv-shelf > * {
+  scroll-snap-align: start;
+  flex: 0 0 176px;
+}
+@media (min-width: 768px) {
+  .atv-shelf > * {
+    flex: 0 0 192px;
+  }
+}
+
 .nx-skeleton {
-  background: linear-gradient(90deg, var(--nx-surface-2) 25%, var(--nx-surface) 50%, var(--nx-surface-2) 75%);
+  background: linear-gradient(90deg, rgba(255,255,255,0.04) 25%, rgba(255,255,255,0.09) 50%, rgba(255,255,255,0.04) 75%);
   background-size: 200% 100%;
-  animation: nxShimmer 1.3s ease-in-out infinite;
+  animation: nxShimmer 1.4s ease-in-out infinite;
+}
+
+html.light .nx-skeleton {
+  background: linear-gradient(90deg, #e5e5ea 25%, #f2f2f7 50%, #e5e5ea 75%);
+  background-size: 200% 100%;
 }
 
 @keyframes nxShimmer {
@@ -75,8 +112,8 @@ html, body {
 }
 
 ::-webkit-scrollbar { width: 8px; height: 8px; }
-::-webkit-scrollbar-thumb { background: var(--nx-border); border-radius: 999px; }
-::-webkit-scrollbar-thumb:hover { background: #3b4457; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.16); border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.28); }
 ::-webkit-scrollbar-track { background: transparent; }
 
 .reader-mark-yellow { background: rgba(250, 204, 21, 0.38); color: inherit; border-radius: 3px; padding: 0 2px; }

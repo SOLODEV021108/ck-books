@@ -1,14 +1,17 @@
 import React, { useEffect, useState } from 'react';
-import { ShieldCheck, RefreshCw, Database, Activity, Search } from 'lucide-react';
+import { ShieldCheck, RefreshCw, Database, Activity, Search, Lock } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import type { ProviderHealth } from '../types';
 import { getSearchAnalytics, runAllHealthChecks } from '../lib/providers';
 import { FileStore } from '../lib/storage';
 import { useSettings } from '../contexts/SettingsContext';
 import { useLibrary } from '../contexts/LibraryContext';
+import { useAuth } from '../contexts/AuthContext';
 
 export const AdminPage: React.FC = () => {
   const { settings } = useSettings();
   const { library, highlights, collections } = useLibrary();
+  const { isAdmin } = useAuth();
   const [health, setHealth] = useState<ProviderHealth[]>([]);
   const [checking, setChecking] = useState(false);
   const [storageStats, setStorageStats] = useState({ count: 0, bytes: 0 });
@@ -21,7 +24,22 @@ export const AdminPage: React.FC = () => {
     setChecking(false);
   };
 
-  useEffect(() => { runChecks(); }, []);
+  useEffect(() => { if (isAdmin) runChecks(); }, [isAdmin]);
+
+  if (!isAdmin) {
+    return (
+      <div className="max-w-lg mx-auto my-14 rounded-3xl border nx-surface p-8 text-center space-y-4">
+        <div className="w-14 h-14 mx-auto rounded-2xl bg-amber-500/15 text-amber-400 grid place-items-center">
+          <Lock className="w-7 h-7" />
+        </div>
+        <h1 className="text-2xl font-bold">Admin Dashboard Locked</h1>
+        <p className="text-sm nx-muted">Guests can only browse, search, and read books. Sign in with the Admin account to monitor providers and analytics.</p>
+        <Link to="/profile" className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-white text-black text-sm font-semibold">
+          Go to Admin Login
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

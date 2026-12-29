@@ -3,10 +3,30 @@ import type { User } from '@supabase/supabase-js';
 import { getSupabaseClient, getSupabaseConfig } from '../lib/supabase';
 import { useSettings } from './SettingsContext';
 
+export type AccountRole = 'guest' | 'admin';
+
+const ADMIN_HASH_KEY = 'ckbooks_admin_pass_sha256';
+const ROLE_KEY = 'ckbooks_active_role';
+
+async function sha256Hex(text: string): Promise<string> {
+  const data = new TextEncoder().encode(text);
+  const hash = await crypto.subtle.digest('SHA-256', data);
+  return Array.from(new Uint8Array(hash))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
 interface AuthCtx {
   user: User | null;
+  role: AccountRole;
+  isAdmin: boolean;
+  hasLocalAdmin: boolean;
   configured: boolean;
   loading: boolean;
+  setupLocalAdmin: (passcode: string) => Promise<void>;
+  loginLocalAdmin: (passcode: string) => Promise<boolean>;
+  continueAsGuest: () => void;
+  lockAdmin: () => void;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (email: string, password: string, fullName: string) => Promise<void>;
   signInWithGoogle: () => Promise<void>;
@@ -20,29 +40,79 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const { settings } = useSettings();
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [hasLocalAdmin, setHasLocalAdmin] = useState<boolean>(() => Boolean(localStorage.getItem(ADMIN_HASH_KEY)));
+  const [localRole, setLocalRole] = useState<AccountRole>(() => (sessionStorage.getItem(ROLE_KEY) === 'admin' ? 'admin' : 'guest'));
+  const [supabaseIsAdmin, setSupabaseIsAdmin] = useState(false);
+
   const cfg = getSupabaseConfig(settings.supabaseUrl, settings.supabaseAnonKey);
 
   useEffect(() => {
     const client = getSupabaseClient(settings.supabaseUrl, settings.supabaseAnonKey);
     if (!client) {
       setUser(null);
+      setSupabaseIsAdmin(false);
       setLoading(false);
       return;
     }
     setLoading(true);
+    const checkProfileRole = async (uid?: string) => {
+      if (!uid) { setSupabaseIsAdmin(false); return; }
+      try {
+        const { data } = await client.from('profiles').select('role').eq('id', uid).maybeSingle();
+        setSupabaseIsAdmin(data?.role === 'admin');
+      } catch {
+        setSupabaseIsAdmin(false);
+      }
+    };
     client.auth.getSession().then(({ data }) => {
       setUser(data.session?.user || null);
+      checkProfileRole(data.session?.user?.id);
       setLoading(false);
     });
     const { data: sub } = client.auth.onAuthStateChange((_e, session) => {
       setUser(session?.user || null);
+      checkProfileRole(session?.user?.id);
     });
     return () => sub.subscription.unsubscribe();
   }, [settings.supabaseUrl, settings.supabaseAnonKey]);
 
+  const isAdmin = supabaseIsAdmin || localRole === 'admin';
+  const role: AccountRole = isAdmin ? 'admin' : 'guest';
+
+  const setupLocalAdmin = async (passcode: string) => {
+    if (passcode.trim().length < 6) throw new Error('Passcode must be at least 6 characters.');
+    const hash = await sha256Hex(passcode.trim());
+    localStorage.setItem(ADMIN_HASH_KEY, hash);
+    setHasLocalAdmin(true);
+    sessionStorage.setItem(ROLE_KEY, 'admin');
+    setLocalRole('admin');
+  };
+
+  const loginLocalAdmin = async (passcode: string): Promise<boolean> => {
+    const saved = localStorage.getItem(ADMIN_HASH_KEY);
+    if (!saved) return false;
+    const hash = await sha256Hex(passcode.trim());
+    if (hash === saved) {
+      sessionStorage.setItem(ROLE_KEY, 'admin');
+      setLocalRole('admin');
+      return true;
+    }
+    return false;
+  };
+
+  const continueAsGuest = () => {
+    sessionStorage.setItem(ROLE_KEY, 'guest');
+    setLocalRole('guest');
+  };
+
+  const lockAdmin = () => {
+    sessionStorage.removeItem(ROLE_KEY);
+    setLocalRole('guest');
+  };
+
   const requireClient = () => {
     const client = getSupabaseClient(settings.supabaseUrl, settings.supabaseAnonKey);
-    if (!client) throw new Error('Supabase is not configured yet. Add VITE_SUPABASE_URL & VITE_SUPABASE_ANON_KEY in Settings → Cloud Sync.');
+    if (!client) throw new Error('Supabase is not configured yet. Admin can connect Supabase in Settings.');
     return client;
   };
 
@@ -77,10 +147,30 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const client = getSupabaseClient(settings.supabaseUrl, settings.supabaseAnonKey);
     if (client) await client.auth.signOut();
     setUser(null);
+    setSupabaseIsAdmin(false);
+    lockAdmin();
   };
 
   return (
-    <Ctx.Provider value={{ user, configured: cfg.configured, loading, signIn, signUp, signInWithGoogle, resetPassword, signOut }}>
+    <Ctx.Provider
+      value={{
+        user,
+        role,
+        isAdmin,
+        hasLocalAdmin,
+        configured: cfg.configured,
+        loading,
+        setupLocalAdmin,
+        loginLocalAdmin,
+        continueAsGuest,
+        lockAdmin,
+        signIn,
+        signUp,
+        signInWithGoogle,
+        resetPassword,
+        signOut,
+      }}
+    >
       {children}
     </Ctx.Provider>
   );

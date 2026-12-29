@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Play, BookOpen, Sparkles } from 'lucide-react';
+import { ChevronRight, Play, Plus, BookOpen } from 'lucide-react';
 import type { BookItem } from '../types';
 import { CATEGORIES } from '../lib/constants';
-import { searchOpenLibrary } from '../lib/providers/openLibrary';
 import { searchAppleBooks } from '../lib/providers/appleBooks';
+import { searchOpenLibrary } from '../lib/providers/openLibrary';
 import { searchLibriVoxAudiobooks } from '../lib/providers/internetArchive';
 import { SAMPLE_CLASSICS } from '../lib/sampleBooks';
 import { useLibrary } from '../contexts/LibraryContext';
@@ -17,7 +17,8 @@ interface Props {
 }
 
 export const HomePage: React.FC<Props> = ({ onSelectBook, onReadBook }) => {
-  const { library, progress, listening } = useLibrary();
+  const { library, progress, addOrUpdateBook } = useLibrary();
+  const [heroIdx, setHeroIdx] = useState(0);
   const [latest, setLatest] = useState<BookItem[]>([]);
   const [trending, setTrending] = useState<BookItem[]>([]);
   const [fiction, setFiction] = useState<BookItem[]>([]);
@@ -28,15 +29,15 @@ export const HomePage: React.FC<Props> = ({ onSelectBook, onReadBook }) => {
   useEffect(() => {
     let active = true;
     Promise.allSettled([
-      searchAppleBooks({ query: 'new fiction 2026' }, 10),
-      searchAppleBooks({ query: 'bestseller' }, 10),
-      searchOpenLibrary({ query: '', category: 'fiction', sort: 'popular' }, 5),
-      searchAppleBooks({ query: 'psychology self help' }, 5),
-      searchLibriVoxAudiobooks({ query: '', sort: 'popular' }, 10),
+      searchAppleBooks({ query: 'bestselling fiction 2026' }, 12),
+      searchAppleBooks({ query: 'popular books' }, 12),
+      searchOpenLibrary({ query: '', category: 'fiction', sort: 'popular' }, 12),
+      searchAppleBooks({ query: 'psychology philosophy business' }, 12),
+      searchLibriVoxAudiobooks({ query: '', sort: 'popular' }, 12),
     ]).then(([l, t, f, nf, au]) => {
       if (!active) return;
       if (l.status === 'fulfilled') setLatest(l.value);
-      if (t.status === 'fulfilled') setTrending([SAMPLE_CLASSICS[0], ...t.value.slice(0, 9)]);
+      if (t.status === 'fulfilled') setTrending([SAMPLE_CLASSICS[0], ...t.value.slice(0, 11)]);
       if (f.status === 'fulfilled') setFiction(f.value);
       if (nf.status === 'fulfilled') setNonfiction(nf.value);
       if (au.status === 'fulfilled') setAudiobooks(au.value);
@@ -45,24 +46,34 @@ export const HomePage: React.FC<Props> = ({ onSelectBook, onReadBook }) => {
     return () => { active = false; };
   }, []);
 
-  const continueReading = library.filter((e) => e.book.mediaType !== 'audiobook' && e.shelf === 'reading').slice(0, 5);
-  const continueListening = library.filter((e) => e.book.mediaType === 'audiobook').slice(0, 5);
+  const heroPool = [SAMPLE_CLASSICS[0], ...latest.filter((b) => b.cover && b.description).slice(0, 4)];
+  const hero = heroPool[heroIdx % Math.max(1, heroPool.length)] || SAMPLE_CLASSICS[0];
 
-  const Section: React.FC<{ title: string; to?: string; books: BookItem[]; sub?: string }> = ({ title, to, books, sub }) => (
-    <section className="space-y-3">
+  useEffect(() => {
+    if (heroPool.length <= 1) return;
+    const t = window.setInterval(() => setHeroIdx((i) => (i + 1) % heroPool.length), 7500);
+    return () => window.clearInterval(t);
+  }, [heroPool.length]);
+
+  const continueReading = library.filter((e) => e.book.mediaType !== 'audiobook' && e.shelf === 'reading').slice(0, 6);
+
+  const Shelf: React.FC<{ title: string; subtitle?: string; to?: string; books: BookItem[] }> = ({ title, subtitle, to, books }) => (
+    <section className="space-y-3.5">
       <div className="flex items-end justify-between gap-2">
         <div>
-          <h2 className="text-xl font-bold tracking-tight">{title}</h2>
-          {sub && <p className="text-xs nx-muted">{sub}</p>}
+          <h2 className="text-[22px] font-bold tracking-tight flex items-center gap-1.5">
+            {title}
+            {to && (
+              <Link to={to} className="inline-flex items-center nx-muted hover:text-white transition-colors">
+                <ChevronRight className="w-5 h-5" />
+              </Link>
+            )}
+          </h2>
+          {subtitle && <p className="text-xs nx-muted mt-0.5">{subtitle}</p>}
         </div>
-        {to && (
-          <Link to={to} className="text-xs font-semibold text-emerald-400 hover:underline flex items-center gap-1 shrink-0">
-            See all <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
-        )}
       </div>
-      {loading ? <SkeletonGrid count={5} /> : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+      {loading ? <SkeletonGrid count={6} /> : (
+        <div className="atv-shelf">
           {books.map((b) => <BookCard key={b.id} book={b} onClick={onSelectBook} />)}
         </div>
       )}
@@ -70,52 +81,102 @@ export const HomePage: React.FC<Props> = ({ onSelectBook, onReadBook }) => {
   );
 
   return (
-    <div className="space-y-10">
-      {/* Hero Banner */}
-      <section className="rounded-3xl border nx-surface overflow-hidden relative p-7 lg:p-10 bg-gradient-to-br from-emerald-950/60 via-[#12151c] to-[#0b0d11]">
-        <div className="max-w-2xl space-y-4">
-          <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-emerald-400 bg-emerald-500/15 border border-emerald-500/30 px-3 py-1 rounded-full">
-            <Sparkles className="w-3.5 h-3.5" /> Global Multi-Provider Digital Library
+    <div className="space-y-11">
+      {/* Apple TV+ Full-Bleed Cinematic Hero Spotlight */}
+      <section className="relative rounded-[28px] overflow-hidden border border-white/10 min-h-[430px] lg:min-h-[500px] flex items-end shadow-2xl shadow-black/60 bg-[#0b0b0e]">
+        {hero.cover && (
+          <img
+            src={hero.cover}
+            alt=""
+            className="absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-45 transition-all duration-700"
+          />
+        )}
+        <div className="absolute inset-0 bg-gradient-to-t from-black via-black/65 to-black/25" />
+        <div className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/55 to-transparent" />
+
+        <div className="relative z-10 w-full p-7 sm:p-10 lg:p-14 grid grid-cols-1 md:grid-cols-[1fr_240px] gap-8 items-end">
+          <div className="space-y-4 max-w-2xl">
+            <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/75">
+              <span>{hero.mediaType === 'audiobook' ? 'Featured Audiobook' : 'CK Books Spotlight'}</span>
+              {hero.publishedYear && <span>• {hero.publishedYear}</span>}
+              {hero.rating && <span>• ★ {hero.rating}</span>}
+            </div>
+
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-[-0.03em] leading-[1.06] text-white">
+              {hero.title}
+            </h1>
+
+            <p className="text-sm sm:text-base text-white/80 font-medium">
+              {hero.authors.join(', ')}
+            </p>
+
+            <p className="text-sm sm:text-[15px] text-white/75 line-clamp-3 leading-relaxed max-w-xl">
+              {hero.description}
+            </p>
+
+            <div className="flex flex-wrap items-center gap-3 pt-2">
+              <button
+                onClick={() => (hero.sampleChapters?.length ? onReadBook(hero) : onSelectBook(hero))}
+                className="px-6 py-3 rounded-full bg-white text-black font-semibold text-sm flex items-center gap-2 hover:bg-white/90 transition-transform active:scale-95 cursor-pointer"
+              >
+                {hero.sampleChapters?.length ? <BookOpen className="w-4 h-4" /> : <Play className="w-4 h-4 fill-current" />}
+                {hero.sampleChapters?.length ? 'Read Now' : 'View Book & Details'}
+              </button>
+              <button
+                onClick={() => addOrUpdateBook(hero, 'want')}
+                className="px-5 py-3 rounded-full atv-glass border text-white font-semibold text-sm flex items-center gap-2 hover:bg-white/20 cursor-pointer"
+              >
+                <Plus className="w-4 h-4" /> Up Next
+              </button>
+            </div>
+
+            {/* Hero Carousel Indicators */}
+            <div className="flex gap-1.5 pt-3">
+              {heroPool.map((_, i) => (
+                <button
+                  key={i}
+                  onClick={() => setHeroIdx(i)}
+                  aria-label={`Spotlight ${i + 1}`}
+                  className={`h-1 rounded-full transition-all cursor-pointer ${i === heroIdx % heroPool.length ? 'w-8 bg-white' : 'w-2 bg-white/30 hover:bg-white/60'}`}
+                />
+              ))}
+            </div>
           </div>
-          <h1 className="text-3xl lg:text-5xl font-extrabold tracking-tight leading-[1.1]">
-            Read like Kindle. <span className="text-emerald-400">Listen like Audible.</span>
-          </h1>
-          <p className="text-sm lg:text-base nx-muted leading-relaxed">
-            Search Open Library, Internet Archive, Project Gutenberg, LibriVox, OpenAlex academic books, Standard Ebooks &amp; Google Books in one unified platform. Read EPUB, PDF &amp; TXT with highlights, notes, dictionary lookup, and AI guidance.
-          </p>
-          <div className="flex flex-wrap gap-3 pt-1">
-            <button onClick={() => onReadBook(SAMPLE_CLASSICS[0])} className="nx-accent-bg px-5 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 cursor-pointer">
-              <BookOpen className="w-4 h-4" /> Start Reading Now
-            </button>
-            <Link to="/audiobooks" className="border nx-surface-2 px-5 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 hover:border-emerald-500">
-              <Play className="w-4 h-4 text-emerald-400" /> Explore Audiobooks
-            </Link>
-            <Link to="/new-releases" className="px-4 py-2.5 rounded-xl text-sm font-semibold text-emerald-400 hover:underline">
-              2026–2027 Releases →
-            </Link>
-          </div>
+
+          {hero.cover && (
+            <div
+              onClick={() => onSelectBook(hero)}
+              className="hidden md:block aspect-[2/3] w-56 rounded-2xl overflow-hidden shadow-[0_30px_70px_rgba(0,0,0,0.75)] border border-white/20 cursor-pointer hover:scale-[1.03] transition-transform"
+            >
+              <img src={hero.cover} alt={hero.title} className="w-full h-full object-cover" />
+            </div>
+          )}
         </div>
       </section>
 
-      {/* Continue Reading */}
+      {/* Up Next / Continue Reading */}
       {continueReading.length > 0 && (
-        <section className="space-y-3">
-          <h2 className="text-xl font-bold">Continue Reading</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <section className="space-y-3.5">
+          <h2 className="text-[22px] font-bold tracking-tight">Up Next</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {continueReading.map((e) => {
               const pct = progress[e.book.id]?.pct || 0;
               return (
-                <div key={e.book.id} onClick={() => onReadBook(e.book)} className="flex gap-3 p-3 rounded-xl border nx-surface cursor-pointer hover:border-emerald-500/60">
-                  <div className="w-12 h-[72px] rounded-md overflow-hidden bg-slate-800 shrink-0">
+                <div
+                  key={e.book.id}
+                  onClick={() => onReadBook(e.book)}
+                  className="flex gap-4 p-3 rounded-2xl border nx-surface cursor-pointer hover:bg-white/[0.06] transition-colors"
+                >
+                  <div className="w-14 h-20 rounded-lg overflow-hidden bg-white/5 shrink-0">
                     {e.book.cover && <img src={e.book.cover} alt="" className="w-full h-full object-cover" />}
                   </div>
-                  <div className="flex-1 min-w-0">
+                  <div className="flex-1 min-w-0 flex flex-col justify-center">
                     <p className="text-sm font-semibold truncate">{e.book.title}</p>
                     <p className="text-xs nx-muted truncate mb-2">{e.book.authors[0]}</p>
-                    <div className="h-1.5 rounded-full bg-white/10 overflow-hidden">
-                      <div className="h-full bg-emerald-500" style={{ width: `${pct}%` }} />
+                    <div className="h-1 rounded-full bg-white/15 overflow-hidden">
+                      <div className="h-full bg-white rounded-full" style={{ width: `${pct}%` }} />
                     </div>
-                    <p className="text-[11px] nx-muted mt-1">{pct}% completed</p>
+                    <p className="text-[11px] nx-muted mt-1">{pct}% read</p>
                   </div>
                 </div>
               );
@@ -124,71 +185,24 @@ export const HomePage: React.FC<Props> = ({ onSelectBook, onReadBook }) => {
         </section>
       )}
 
-      {/* Continue Listening */}
-      {continueListening.length > 0 && (
-        <section className="space-y-3">
-          <h2 className="text-xl font-bold">Continue Listening</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            {continueListening.map((e) => {
-              const lp = listening[e.book.id];
-              return (
-                <div key={e.book.id} onClick={() => onSelectBook(e.book)} className="flex gap-3 p-3 rounded-xl border nx-surface cursor-pointer hover:border-emerald-500/60">
-                  <div className="w-12 h-12 rounded-md overflow-hidden bg-slate-800 shrink-0">
-                    {e.book.cover && <img src={e.book.cover} alt="" className="w-full h-full object-cover" />}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold truncate">{e.book.title}</p>
-                    <p className="text-xs nx-muted truncate">Track {(lp?.trackIdx || 0) + 1} • Human-Narrated</p>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      )}
+      <Shelf title="Top New Releases" subtitle="2025–2026 books with HD artwork & full descriptions" to="/new-releases" books={latest} />
+      <Shelf title="Trending Now" subtitle="Most talked-about titles across global catalogues" to="/discover" books={trending} />
+      <Shelf title="Human-Narrated Audiobooks" subtitle="Free public-domain streaming via LibriVox & Internet Archive" to="/audiobooks" books={audiobooks} />
+      <Shelf title="Open Library Classics & Fiction" subtitle="Borrowable & free public-domain editions worldwide" to="/discover?category=fiction" books={fiction} />
+      <Shelf title="Mind, Philosophy & Business" subtitle="Deep nonfiction & ideas for curious readers" to="/discover?category=psychology" books={nonfiction} />
 
-      <Section title="Latest Releases (2025–2026)" sub="Real new releases with HD covers via Apple Books & Open Library" to="/new-releases" books={latest} />
-      <Section title="Trending Books" sub="Most popular titles across connected catalogues" to="/discover" books={trending} />
-      <Section title="New & Popular Audiobooks" sub="Free human-narrated MP3 streams via LibriVox & Internet Archive" to="/audiobooks" books={audiobooks} />
-
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
-        <section className="space-y-3">
-          <div className="flex justify-between items-center">
-            <h2 className="text-xl font-bold">Popular Fiction</h2>
-            <Link to="/discover?category=fiction" className="text-xs text-emerald-400 hover:underline">More →</Link>
-          </div>
-          {loading ? <SkeletonGrid count={3} /> : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-              {fiction.slice(0, 3).map((b) => <BookCard key={b.id} book={b} onClick={onSelectBook} />)}
-            </div>
-          )}
-        </section>
-
-        <section className="space-y-3">
-          <div className="flex justify-between items-center">
-            <h2 className="text-xl font-bold">Psychology &amp; Nonfiction</h2>
-            <Link to="/discover?category=psychology" className="text-xs text-emerald-400 hover:underline">More →</Link>
-          </div>
-          {loading ? <SkeletonGrid count={3} /> : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-              {nonfiction.slice(0, 3).map((b) => <BookCard key={b.id} book={b} onClick={onSelectBook} />)}
-            </div>
-          )}
-        </section>
-      </div>
-
-      {/* Explore by Genre */}
-      <section className="space-y-3">
-        <div className="flex justify-between items-center">
-          <h2 className="text-xl font-bold">Explore by Genre</h2>
-          <Link to="/categories" className="text-xs text-emerald-400 hover:underline">All {CATEGORIES.length} categories →</Link>
+      {/* Browse Genres */}
+      <section className="space-y-3.5 pb-4">
+        <div className="flex items-center justify-between">
+          <h2 className="text-[22px] font-bold tracking-tight">Explore Genres</h2>
+          <Link to="/categories" className="text-xs nx-muted hover:text-white">All {CATEGORIES.length} →</Link>
         </div>
         <div className="flex flex-wrap gap-2">
           {CATEGORIES.slice(0, 18).map((c) => (
             <Link
               key={c.slug}
               to={`/discover?category=${encodeURIComponent(c.query)}`}
-              className="px-3.5 py-2 rounded-xl border nx-surface text-xs font-medium hover:border-emerald-500 hover:text-emerald-400 transition-colors"
+              className="px-4 py-2 rounded-full border nx-surface text-xs font-medium hover:bg-white hover:text-black transition-colors"
             >
               {c.name}
             </Link>

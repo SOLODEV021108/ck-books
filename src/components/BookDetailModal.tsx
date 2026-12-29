@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   X, BookOpen, Headphones, Heart, ExternalLink, Sparkles,
   Plus, Star, Check, ListPlus, Trash2, Download,
@@ -8,6 +8,7 @@ import { ACCESS_BADGE_STYLES, PROVIDERS_META } from '../lib/constants';
 import { useLibrary } from '../contexts/LibraryContext';
 import { useAudio } from '../contexts/AudioContext';
 import { buildLegalAccessLinks } from '../lib/providers/nytBooks';
+import { enrichBookDetails } from '../lib/providers/enrichDescription';
 
 interface Props {
   book: BookItem | null;
@@ -21,6 +22,19 @@ export const BookDetailModal: React.FC<Props> = ({ book, onClose, onRead, onAskA
   const { playAudiobook, enqueue } = useAudio();
   const [reviewText, setReviewText] = useState('');
   const [ratingVal, setRatingVal] = useState(5);
+  const [enriched, setEnriched] = useState<{ description: string; subjects?: string[]; firstSentence?: string } | null>(null);
+  const [loadingDesc, setLoadingDesc] = useState(false);
+
+  useEffect(() => {
+    if (!book) { setEnriched(null); return; }
+    let active = true;
+    setEnriched(null);
+    setLoadingDesc(true);
+    enrichBookDetails(book)
+      .then((res) => { if (active) setEnriched(res); })
+      .finally(() => { if (active) setLoadingDesc(false); });
+    return () => { active = false; };
+  }, [book?.id]);
 
   if (!book) return null;
   const entry = library.find((e) => e.book.id === book.id);
@@ -101,13 +115,24 @@ export const BookDetailModal: React.FC<Props> = ({ book, onClose, onRead, onAskA
               </div>
             )}
 
-            <p className="text-sm leading-relaxed opacity-90 mt-4 max-h-40 overflow-y-auto pr-1">
-              {book.description || 'No description provided by source.'}
-            </p>
+            <div className="text-sm leading-relaxed opacity-90 mt-4 max-h-48 overflow-y-auto pr-1 space-y-2">
+              {loadingDesc && !enriched ? (
+                <p className="nx-muted text-xs">Loading full description from Open Library / Wikipedia…</p>
+              ) : (
+                <>
+                  <p className="whitespace-pre-line">{enriched?.description || book.description || 'No description provided by source.'}</p>
+                  {enriched?.firstSentence && (
+                    <p className="text-xs italic nx-muted border-l-2 border-white/25 pl-3">
+                      Opening line: “{enriched.firstSentence}”
+                    </p>
+                  )}
+                </>
+              )}
+            </div>
 
-            {book.categories.length > 0 && (
+            {(enriched?.subjects?.length || book.categories.length > 0) && (
               <div className="flex flex-wrap gap-1.5 mt-3">
-                {book.categories.slice(0, 6).map((c) => (
+                {Array.from(new Set([...book.categories, ...(enriched?.subjects || [])])).slice(0, 8).map((c) => (
                   <span key={c} className="text-[11px] px-2 py-0.5 rounded-full nx-surface-2 border nx-muted">{c}</span>
                 ))}
               </div>
