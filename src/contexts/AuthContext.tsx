@@ -77,7 +77,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => sub.subscription.unsubscribe();
   }, [settings.supabaseUrl, settings.supabaseAnonKey]);
 
-  const isAdmin = supabaseIsAdmin || localRole === 'admin';
+  const isAdmin = cfg.configured ? supabaseIsAdmin : localRole === 'admin';
   const role: AccountRole = isAdmin ? 'admin' : 'guest';
 
   const setupLocalAdmin = async (adminId: string, passcode: string) => {

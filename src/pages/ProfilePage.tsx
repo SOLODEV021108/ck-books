@@ -117,77 +117,96 @@ export const ProfilePage: React.FC = () => {
           </div>
         </section>
 
-        {/* 2. SINGLE ADMIN ACCOUNT */}
+        {/* 2. SINGLE GLOBAL ADMIN ACCOUNT */}
         <section className="rounded-3xl border border-emerald-500/30 bg-emerald-950/15 p-7 space-y-4">
           <div className="flex items-center gap-3">
             <div className="w-11 h-11 rounded-2xl bg-emerald-500/20 text-emerald-400 grid place-items-center">
               <Shield className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-xl font-bold">Admin Account</h2>
-              <p className="text-[11px] nx-muted">{hasLocalAdmin ? 'Unlock with your private passcode' : 'First-time setup: create single Admin passcode'}</p>
+              <h2 className="text-xl font-bold">Single Admin Account</h2>
+              <p className="text-[11px] nx-muted">
+                {configured
+                  ? 'Enforced globally by Supabase (only 1 admin allowed)'
+                  : hasLocalAdmin
+                  ? 'Unlock local Admin with your passcode'
+                  : 'First-time setup: create local Admin ID & passcode'}
+              </p>
             </div>
           </div>
 
-          <p className="text-[11.5px] nx-muted leading-relaxed">
-            Exclusive access to <strong>NVIDIA NIM</strong> &amp; <strong>Gemini</strong> API settings, book catalogue keys, provider switches, and Admin Monitor. Zero passwords are hardcoded in GitHub.
-          </p>
+          {configured ? (
+            <div className="space-y-3 text-xs nx-muted leading-relaxed pt-1">
+              <p>
+                Cloud mode is active. There is <strong>strictly one Admin account worldwide</strong> (enforced by a PostgreSQL unique index on <code>profiles.role = 'admin'</code>).
+              </p>
+              <p>
+                Sign in with your designated Admin Google account on the left to automatically unlock <strong>Keys</strong> and <strong>Admin</strong>. Every other Google user receives reader access only.
+              </p>
+            </div>
+          ) : (
+            <>
+              <p className="text-[11.5px] nx-muted leading-relaxed">
+                Exclusive access to <strong>NVIDIA NIM</strong> &amp; <strong>Gemini</strong> API settings, book catalogue keys, provider switches, and Admin Monitor. Zero passwords are hardcoded in GitHub.
+              </p>
 
-          <form onSubmit={handleLocalAdmin} className="space-y-2.5 pt-2">
-            <input
-              type="text"
-              value={adminId}
-              onChange={(e) => setAdminId(e.target.value)}
-              placeholder={hasLocalAdmin ? 'Admin ID' : 'Create Admin ID (min 3 chars)…'}
-              minLength={3}
-              required
-              className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-400"
-            />
-            <input
-              type="password"
-              value={passcode}
-              onChange={(e) => setPasscode(e.target.value)}
-              placeholder={hasLocalAdmin ? 'Enter Admin passcode…' : 'Create Admin passcode (min 6 chars)…'}
-              minLength={6}
-              required
-              className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-400"
-            />
-            {!hasLocalAdmin && (
-              <input
-                type="password"
-                value={confirmPass}
-                onChange={(e) => setConfirmPass(e.target.value)}
-                placeholder="Confirm Admin passcode…"
-                minLength={6}
-                required
-                className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-400"
-              />
-            )}
-            {adminErr && <p className="text-xs text-rose-400">{adminErr}</p>}
-            {adminMsg && <p className="text-xs text-emerald-400">{adminMsg}</p>}
-            <button type="submit" className="w-full py-3 rounded-full border border-emerald-400/50 bg-emerald-500/20 text-emerald-200 hover:bg-emerald-500/30 text-sm font-semibold cursor-pointer">
-              {hasLocalAdmin ? 'Unlock Admin Account' : 'Create Admin Passcode & Sign In'}
-            </button>
-            {hasLocalAdmin && (
-              <button
-                type="button"
-                onClick={() => {
-                  if (!confirm('Reset local Admin login? For security, this also clears any API keys saved in this browser so you can start fresh.')) return;
-                  localStorage.removeItem('ckbooks_admin_pass_sha256');
-                  localStorage.removeItem('ckbooks_admin_id_sha256');
-                  sessionStorage.removeItem('ckbooks_active_role');
-                  try {
-                    const s = JSON.parse(localStorage.getItem('nexus_settings_v1') || '{}');
-                    localStorage.setItem('nexus_settings_v1', JSON.stringify({ ...s, googleBooksKey: '', nytBooksKey: '', isbndbKey: '', aiApiKey: '', supabaseAnonKey: '' }));
-                  } catch {}
-                  window.location.reload();
-                }}
-                className="w-full py-2 text-xs text-white/60 hover:text-white underline cursor-pointer"
-              >
-                Forgot passcode? Reset Admin &amp; clear browser keys
-              </button>
-            )}
-          </form>
+              <form onSubmit={handleLocalAdmin} className="space-y-2.5 pt-2">
+                <input
+                  type="text"
+                  value={adminId}
+                  onChange={(e) => setAdminId(e.target.value)}
+                  placeholder={hasLocalAdmin ? 'Admin ID' : 'Create Admin ID (min 3 chars)…'}
+                  minLength={3}
+                  required
+                  className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-400"
+                />
+                <input
+                  type="password"
+                  value={passcode}
+                  onChange={(e) => setPasscode(e.target.value)}
+                  placeholder={hasLocalAdmin ? 'Enter Admin passcode…' : 'Create Admin passcode (min 6 chars)…'}
+                  minLength={6}
+                  required
+                  className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-400"
+                />
+                {!hasLocalAdmin && (
+                  <input
+                    type="password"
+                    value={confirmPass}
+                    onChange={(e) => setConfirmPass(e.target.value)}
+                    placeholder="Confirm Admin passcode…"
+                    minLength={6}
+                    required
+                    className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-400"
+                  />
+                )}
+                {adminErr && <p className="text-xs text-rose-400">{adminErr}</p>}
+                {adminMsg && <p className="text-xs text-emerald-400">{adminMsg}</p>}
+                <button type="submit" className="w-full py-3 rounded-full border border-emerald-400/50 bg-emerald-500/20 text-emerald-200 hover:bg-emerald-500/30 text-sm font-semibold cursor-pointer">
+                  {hasLocalAdmin ? 'Unlock Admin Account' : 'Create Admin Passcode & Sign In'}
+                </button>
+                {hasLocalAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!confirm('Reset local Admin login? For security, this also clears any API keys saved in this browser so you can start fresh.')) return;
+                      localStorage.removeItem('ckbooks_admin_pass_sha256');
+                      localStorage.removeItem('ckbooks_admin_id_sha256');
+                      sessionStorage.removeItem('ckbooks_active_role');
+                      try {
+                        const s = JSON.parse(localStorage.getItem('nexus_settings_v1') || '{}');
+                        localStorage.setItem('nexus_settings_v1', JSON.stringify({ ...s, googleBooksKey: '', nytBooksKey: '', isbndbKey: '', aiApiKey: '', supabaseAnonKey: '' }));
+                      } catch {}
+                      window.location.reload();
+                    }}
+                    className="w-full py-2 text-xs text-white/60 hover:text-white underline cursor-pointer"
+                  >
+                    Forgot passcode? Reset Admin &amp; clear browser keys
+                  </button>
+                )}
+              </form>
+            </>
+          )}
         </section>
       </div>
     </div>

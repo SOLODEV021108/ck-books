@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ck-books-shell-v7';
+const CACHE_NAME = 'ck-books-shell-v8';
 const SHELL_ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', (event) => {
