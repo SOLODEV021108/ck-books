@@ -10,6 +10,7 @@ export const ProfilePage: React.FC = () => {
     signInWithGoogle, signOut,
   } = useAuth();
 
+  const [adminId, setAdminId] = useState('');
   const [passcode, setPasscode] = useState('');
   const [confirmPass, setConfirmPass] = useState('');
   const [adminMsg, setAdminMsg] = useState('');
@@ -26,16 +27,18 @@ export const ProfilePage: React.FC = () => {
           setAdminErr('Passcodes do not match.');
           return;
         }
-        await setupLocalAdmin(passcode);
+        await setupLocalAdmin(adminId, passcode);
+        setAdminId('');
         setPasscode('');
         setConfirmPass('');
-        setAdminMsg('Admin passcode saved securely (SHA-256 hash). Signed in as Admin.');
+        setAdminMsg('Admin ID & passcode saved securely (SHA-256 hash). Signed in as Admin.');
       } else {
-        const ok = await loginLocalAdmin(passcode);
+        const ok = await loginLocalAdmin(adminId, passcode);
         if (!ok) {
-          setAdminErr('Incorrect Admin passcode.');
+          setAdminErr('Incorrect Admin ID or passcode.');
           return;
         }
+        setAdminId('');
         setPasscode('');
         setAdminMsg('Signed in as Admin. You can now manage NVIDIA & Gemini API keys.');
       }
@@ -131,6 +134,15 @@ export const ProfilePage: React.FC = () => {
           </p>
 
           <form onSubmit={handleLocalAdmin} className="space-y-2.5 pt-2">
+            <input
+              type="text"
+              value={adminId}
+              onChange={(e) => setAdminId(e.target.value)}
+              placeholder={hasLocalAdmin ? 'Admin ID' : 'Create Admin ID (min 3 chars)…'}
+              minLength={3}
+              required
+              className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-400"
+            />
             <input
               type="password"
               value={passcode}

@@ -5,6 +5,7 @@ import { useSettings } from './SettingsContext';
 
 export type AccountRole = 'guest' | 'admin';
 
+const ADMIN_ID_KEY = 'ckbooks_admin_id_sha256';
 const ADMIN_HASH_KEY = 'ckbooks_admin_pass_sha256';
 const ROLE_KEY = 'ckbooks_active_role';
 
@@ -23,8 +24,8 @@ interface AuthCtx {
   hasLocalAdmin: boolean;
   configured: boolean;
   loading: boolean;
-  setupLocalAdmin: (passcode: string) => Promise<void>;
-  loginLocalAdmin: (passcode: string) => Promise<boolean>;
+  setupLocalAdmin: (adminId: string, passcode: string) => Promise<void>;
+  loginLocalAdmin: (adminId: string, passcode: string) => Promise<boolean>;
   continueAsGuest: () => void;
   lockAdmin: () => void;
   signIn: (email: string, password: string) => Promise<void>;
@@ -79,20 +80,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const isAdmin = supabaseIsAdmin || localRole === 'admin';
   const role: AccountRole = isAdmin ? 'admin' : 'guest';
 
-  const setupLocalAdmin = async (passcode: string) => {
+  const setupLocalAdmin = async (adminId: string, passcode: string) => {
+    if (adminId.trim().length < 3) throw new Error('Admin ID must be at least 3 characters.');
     if (passcode.trim().length < 6) throw new Error('Passcode must be at least 6 characters.');
-    const hash = await sha256Hex(passcode.trim());
-    localStorage.setItem(ADMIN_HASH_KEY, hash);
+    localStorage.setItem(ADMIN_ID_KEY, await sha256Hex(adminId.trim()));
+    localStorage.setItem(ADMIN_HASH_KEY, await sha256Hex(passcode.trim()));
     setHasLocalAdmin(true);
     sessionStorage.setItem(ROLE_KEY, 'admin');
     setLocalRole('admin');
   };
 
-  const loginLocalAdmin = async (passcode: string): Promise<boolean> => {
-    const saved = localStorage.getItem(ADMIN_HASH_KEY);
-    if (!saved) return false;
-    const hash = await sha256Hex(passcode.trim());
-    if (hash === saved) {
+  const loginLocalAdmin = async (adminId: string, passcode: string): Promise<boolean> => {
+    const savedPass = localStorage.getItem(ADMIN_HASH_KEY);
+    const savedId = localStorage.getItem(ADMIN_ID_KEY);
+    if (!savedPass) return false;
+    const passOk = (await sha256Hex(passcode.trim())) === savedPass;
+    const idOk = !savedId || (await sha256Hex(adminId.trim())) === savedId;
+    if (passOk && idOk) {
       sessionStorage.setItem(ROLE_KEY, 'admin');
       setLocalRole('admin');
       return true;
