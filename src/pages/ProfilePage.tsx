@@ -168,6 +168,25 @@ export const ProfilePage: React.FC = () => {
             <button type="submit" className="w-full py-3 rounded-full border border-emerald-400/50 bg-emerald-500/20 text-emerald-200 hover:bg-emerald-500/30 text-sm font-semibold cursor-pointer">
               {hasLocalAdmin ? 'Unlock Admin Account' : 'Create Admin Passcode & Sign In'}
             </button>
+            {hasLocalAdmin && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (!confirm('Reset local Admin login? For security, this also clears any API keys saved in this browser so you can start fresh.')) return;
+                  localStorage.removeItem('ckbooks_admin_pass_sha256');
+                  localStorage.removeItem('ckbooks_admin_id_sha256');
+                  sessionStorage.removeItem('ckbooks_active_role');
+                  try {
+                    const s = JSON.parse(localStorage.getItem('nexus_settings_v1') || '{}');
+                    localStorage.setItem('nexus_settings_v1', JSON.stringify({ ...s, googleBooksKey: '', nytBooksKey: '', isbndbKey: '', aiApiKey: '', supabaseAnonKey: '' }));
+                  } catch {}
+                  window.location.reload();
+                }}
+                className="w-full py-2 text-xs text-white/60 hover:text-white underline cursor-pointer"
+              >
+                Forgot passcode? Reset Admin &amp; clear browser keys
+              </button>
+            )}
           </form>
         </section>
       </div>
