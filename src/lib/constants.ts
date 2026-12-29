@@ -39,6 +39,12 @@ export const CATEGORIES: { slug: string; name: string; query: string; group: str
 ];
 
 export const PROVIDERS_META: Record<ProviderId, { name: string; badge: string; requiresKey?: boolean; docsUrl: string; desc: string }> = {
+  applebooks: {
+    name: 'Apple Books',
+    badge: 'Apple Books',
+    docsUrl: 'https://developer.apple.com/library/archive/documentation/AudioVideo/Conceptual/iTuneSearchAPI/',
+    desc: 'Real modern bestsellers, 2024–2026 releases, HD covers, ratings, free eBooks & official store links (no key required).',
+  },
   openlibrary: {
     name: 'Open Library',
     badge: 'Open Library',

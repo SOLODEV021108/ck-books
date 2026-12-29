@@ -4,7 +4,7 @@ import { readJSON, writeJSON } from '../lib/storage';
 
 const DEFAULT_SETTINGS: AppSettings = {
   appTheme: 'dark',
-  enabledProviders: ['openlibrary', 'archive', 'librivox', 'gutendex', 'openalex', 'crossref', 'standardebooks', 'google', 'mangadex'],
+  enabledProviders: ['applebooks', 'openlibrary', 'archive', 'librivox', 'gutendex', 'openalex', 'crossref', 'standardebooks', 'google', 'mangadex'],
   googleBooksKey: '',
   nytBooksKey: '',
   isbndbKey: '',

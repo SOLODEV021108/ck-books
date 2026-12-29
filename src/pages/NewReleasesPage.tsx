@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Calendar, Sparkles } from 'lucide-react';
 import type { BookItem } from '../types';
 import { searchOpenLibrary } from '../lib/providers/openLibrary';
+import { searchAppleBooks } from '../lib/providers/appleBooks';
 import { searchGoogleBooks } from '../lib/providers/googleBooks';
 import { fetchNYTBestsellers } from '../lib/providers/nytBooks';
 import { deduplicateBooks } from '../lib/providers';
@@ -20,11 +21,15 @@ export const NewReleasesPage: React.FC<{ onSelectBook: (b: BookItem) => void }> 
     let active = true;
     setLoading(true);
     const jobs: Promise<BookItem[]>[] = [
+      searchAppleBooks({
+        query: yearTab === 'popular' ? 'bestseller books' : yearTab === '2027' ? '2027 upcoming books' : `new books ${yearTab}`,
+        sort: sortBy,
+      }, 20),
       searchOpenLibrary({
         query: yearTab === 'popular' ? 'bestseller' : yearTab,
         yearFrom: yearTab === '2027' ? '2027' : yearTab === '2026' ? '2026' : '2025',
         sort: sortBy === 'latest' ? 'latest' : sortBy === 'rating' ? 'rating' : 'popular',
-      }, 24),
+      }, 16),
     ];
     if (settings.googleBooksKey || import.meta.env.VITE_GOOGLE_BOOKS_API_KEY) {
       jobs.push(searchGoogleBooks({ query: yearTab === '2027' ? 'upcoming 2027 books' : 'new books 2026', sort: 'latest' }, settings.googleBooksKey));

@@ -1,6 +1,7 @@
 import type { AppSettings, BookItem, ProviderHealth, ProviderId, SearchFilters } from '../../types';
 import { PROVIDERS_META } from '../constants';
 import { searchOpenLibrary, pingOpenLibrary, lookupOpenLibraryByISBN } from './openLibrary';
+import { searchAppleBooks, pingAppleBooks } from './appleBooks';
 import { searchArchiveBooks, searchLibriVoxAudiobooks, pingArchive } from './internetArchive';
 import { searchGutendex, pingGutendex } from './gutendex';
 import { searchGoogleBooks } from './googleBooks';
@@ -114,7 +115,7 @@ export interface UnifiedSearchResult {
 }
 
 export async function unifiedSearch(filters: SearchFilters, settings: AppSettings): Promise<UnifiedSearchResult> {
-  const enabled = new Set<ProviderId>(settings.enabledProviders || ['openlibrary', 'archive', 'librivox', 'gutendex', 'openalex', 'crossref', 'standardebooks', 'google']);
+  const enabled = new Set<ProviderId>(settings.enabledProviders || ['applebooks', 'openlibrary', 'archive', 'librivox', 'gutendex', 'openalex', 'crossref', 'standardebooks', 'google']);
   const cacheKey = JSON.stringify({ filters, enabled: [...enabled].sort(), hasGKey: Boolean(settings.googleBooksKey) });
   const hit = cache.get(cacheKey);
   if (hit && Date.now() - hit.ts < TTL_MS) {
@@ -126,12 +127,15 @@ export async function unifiedSearch(filters: SearchFilters, settings: AppSetting
   const onlyManga = filters.mediaType === 'manga';
 
   if (onlyAudio) {
+    if (enabled.has('applebooks')) jobs.push({ id: 'applebooks', run: () => searchAppleBooks({ ...filters, mediaType: 'audiobook' }, 14) });
     if (enabled.has('librivox')) jobs.push({ id: 'librivox', run: () => searchLibriVoxAudiobooks(filters, 24) });
   } else if (onlyManga) {
+    if (enabled.has('applebooks')) jobs.push({ id: 'applebooks', run: () => searchAppleBooks({ ...filters, query: `${filters.query || ''} ${filters.category || 'manga'}`.trim() }, 12) });
     if (enabled.has('openlibrary')) jobs.push({ id: 'openlibrary', run: () => searchOpenLibrary({ ...filters, category: filters.category || 'manga' }, 20) });
     if (enabled.has('archive')) jobs.push({ id: 'archive', run: () => searchArchiveBooks({ ...filters, category: 'comics' }, 12) });
     if (enabled.has('mangadex') && settings.corsProxyUrl) jobs.push({ id: 'mangadex', run: () => searchMangaDex(filters, settings.corsProxyUrl) });
   } else {
+    if (enabled.has('applebooks')) jobs.push({ id: 'applebooks', run: () => searchAppleBooks(filters, 20) });
     if (enabled.has('openlibrary')) jobs.push({ id: 'openlibrary', run: () => searchOpenLibrary(filters, 20) });
     if (enabled.has('archive')) jobs.push({ id: 'archive', run: () => searchArchiveBooks(filters, 12) });
     if (enabled.has('librivox')) jobs.push({ id: 'librivox', run: () => searchLibriVoxAudiobooks(filters, 8) });
@@ -192,6 +196,7 @@ export async function runAllHealthChecks(settings: AppSettings): Promise<Provide
   };
 
   await Promise.all([
+    testOne('applebooks', pingAppleBooks),
     testOne('openlibrary', pingOpenLibrary),
     testOne('archive', pingArchive),
     testOne('librivox', pingArchive),

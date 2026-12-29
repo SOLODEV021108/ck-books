@@ -4,7 +4,7 @@ import type { ProviderId } from '../types';
 import { PROVIDERS_META } from '../lib/constants';
 import { useSettings } from '../contexts/SettingsContext';
 
-const ALL_PROVIDERS: ProviderId[] = ['openlibrary', 'archive', 'librivox', 'gutendex', 'openalex', 'crossref', 'standardebooks', 'mangadex', 'google'];
+const ALL_PROVIDERS: ProviderId[] = ['applebooks', 'openlibrary', 'archive', 'librivox', 'gutendex', 'openalex', 'crossref', 'standardebooks', 'mangadex', 'google'];
 
 export const SettingsPage: React.FC = () => {
   const { settings, updateSettings, toggleProvider } = useSettings();

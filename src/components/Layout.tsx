@@ -9,6 +9,7 @@ import { useSettings } from '../contexts/SettingsContext';
 import { useLibrary } from '../contexts/LibraryContext';
 import { useAudio } from '../contexts/AudioContext';
 import { FileStore } from '../lib/storage';
+import { suggestAppleBooks } from '../lib/providers/appleBooks';
 import type { BookItem } from '../types';
 
 const NAV_ITEMS = [
@@ -38,9 +39,25 @@ export const Layout: React.FC<Props> = ({ children, onOpenAI, onOpenReader }) =>
   const { book: activeAudio } = useAudio();
   const navigate = useNavigate();
   const [searchText, setSearchText] = useState('');
+  const [liveHits, setLiveHits] = useState<BookItem[]>([]);
   const [showSuggest, setShowSuggest] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const fileRef = useRef<HTMLInputElement | null>(null);
+  const debounceRef = useRef<number | null>(null);
+
+  const onSearchChange = (val: string) => {
+    setSearchText(val);
+    setShowSuggest(true);
+    if (debounceRef.current) window.clearTimeout(debounceRef.current);
+    if (val.trim().length < 2) {
+      setLiveHits([]);
+      return;
+    }
+    debounceRef.current = window.setTimeout(async () => {
+      const hits = await suggestAppleBooks(val, 6);
+      setLiveHits(hits);
+    }, 260);
+  };
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -158,23 +175,53 @@ export const Layout: React.FC<Props> = ({ children, onOpenAI, onOpenReader }) =>
                 value={searchText}
                 onFocus={() => setShowSuggest(true)}
                 onBlur={() => setTimeout(() => setShowSuggest(false), 180)}
-                onChange={(e) => setSearchText(e.target.value)}
-                placeholder="Search title, author, ISBN-13, publisher, genre…"
+                onChange={(e) => onSearchChange(e.target.value)}
+                placeholder="Search any real book, author, ISBN-13…"
                 className="w-full pl-9 pr-4 py-2 rounded-xl border nx-surface-2 text-sm outline-none focus:border-emerald-500"
               />
-              {showSuggest && recentSearches.length > 0 && (
-                <div className="absolute top-full left-0 right-0 mt-1.5 rounded-xl border nx-surface shadow-2xl p-2 z-40">
-                  <p className="text-[10px] uppercase tracking-wider nx-muted px-2 py-1">Recent Searches</p>
-                  {recentSearches.slice(0, 6).map((s) => (
-                    <button
-                      type="button"
-                      key={s}
-                      onMouseDown={() => { setSearchText(s); pushRecentSearch(s); navigate(`/discover?q=${encodeURIComponent(s)}`); }}
-                      className="w-full text-left px-2.5 py-1.5 text-xs rounded-lg hover:bg-white/10 cursor-pointer"
-                    >
-                      {s}
-                    </button>
-                  ))}
+              {showSuggest && (liveHits.length > 0 || recentSearches.length > 0) && (
+                <div className="absolute top-full left-0 right-0 mt-1.5 rounded-xl border nx-surface shadow-2xl p-2 z-40 max-h-96 overflow-y-auto">
+                  {liveHits.length > 0 && (
+                    <>
+                      <p className="text-[10px] uppercase tracking-wider text-emerald-400 font-semibold px-2 py-1">Matching Real Books</p>
+                      {liveHits.map((b) => (
+                        <button
+                          type="button"
+                          key={b.id}
+                          onMouseDown={() => {
+                            setShowSuggest(false);
+                            setSearchText(b.title);
+                            pushRecentSearch(b.title);
+                            navigate(`/discover?q=${encodeURIComponent(b.title)}`);
+                          }}
+                          className="w-full text-left px-2 py-1.5 rounded-lg hover:bg-white/10 cursor-pointer flex items-center gap-2.5"
+                        >
+                          <div className="w-8 h-11 rounded bg-slate-800 overflow-hidden shrink-0">
+                            {b.cover && <img src={b.cover} alt="" className="w-full h-full object-cover" />}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-xs font-semibold truncate">{b.title}</p>
+                            <p className="text-[11px] nx-muted truncate">{b.authors.join(', ')} {b.publishedYear ? `• ${b.publishedYear}` : ''}</p>
+                          </div>
+                        </button>
+                      ))}
+                    </>
+                  )}
+                  {recentSearches.length > 0 && liveHits.length === 0 && (
+                    <>
+                      <p className="text-[10px] uppercase tracking-wider nx-muted px-2 py-1">Recent Searches</p>
+                      {recentSearches.slice(0, 6).map((s) => (
+                        <button
+                          type="button"
+                          key={s}
+                          onMouseDown={() => { setSearchText(s); pushRecentSearch(s); navigate(`/discover?q=${encodeURIComponent(s)}`); }}
+                          className="w-full text-left px-2.5 py-1.5 text-xs rounded-lg hover:bg-white/10 cursor-pointer"
+                        >
+                          {s}
+                        </button>
+                      ))}
+                    </>
+                  )}
                 </div>
               )}
             </form>

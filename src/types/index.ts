@@ -10,6 +10,7 @@ export type AccessStatus =
   | 'Metadata Only';
 
 export type ProviderId =
+  | 'applebooks'
   | 'openlibrary'
   | 'archive'
   | 'librivox'

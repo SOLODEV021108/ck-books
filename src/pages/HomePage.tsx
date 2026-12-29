@@ -4,6 +4,7 @@ import { ArrowRight, Play, BookOpen, Sparkles } from 'lucide-react';
 import type { BookItem } from '../types';
 import { CATEGORIES } from '../lib/constants';
 import { searchOpenLibrary } from '../lib/providers/openLibrary';
+import { searchAppleBooks } from '../lib/providers/appleBooks';
 import { searchLibriVoxAudiobooks } from '../lib/providers/internetArchive';
 import { SAMPLE_CLASSICS } from '../lib/sampleBooks';
 import { useLibrary } from '../contexts/LibraryContext';
@@ -27,10 +28,10 @@ export const HomePage: React.FC<Props> = ({ onSelectBook, onReadBook }) => {
   useEffect(() => {
     let active = true;
     Promise.allSettled([
-      searchOpenLibrary({ query: '2026', sort: 'latest', yearFrom: '2025' }, 10),
-      searchOpenLibrary({ query: 'bestseller', sort: 'popular' }, 10),
+      searchAppleBooks({ query: 'new fiction 2026' }, 10),
+      searchAppleBooks({ query: 'bestseller' }, 10),
       searchOpenLibrary({ query: '', category: 'fiction', sort: 'popular' }, 5),
-      searchOpenLibrary({ query: '', category: 'psychology', sort: 'popular' }, 5),
+      searchAppleBooks({ query: 'psychology self help' }, 5),
       searchLibriVoxAudiobooks({ query: '', sort: 'popular' }, 10),
     ]).then(([l, t, f, nf, au]) => {
       if (!active) return;
@@ -146,7 +147,7 @@ export const HomePage: React.FC<Props> = ({ onSelectBook, onReadBook }) => {
         </section>
       )}
 
-      <Section title="Latest Releases (2025–2026)" sub="Sorted by publication year from Open Library" to="/new-releases" books={latest} />
+      <Section title="Latest Releases (2025–2026)" sub="Real new releases with HD covers via Apple Books & Open Library" to="/new-releases" books={latest} />
       <Section title="Trending Books" sub="Most popular titles across connected catalogues" to="/discover" books={trending} />
       <Section title="New & Popular Audiobooks" sub="Free human-narrated MP3 streams via LibriVox & Internet Archive" to="/audiobooks" books={audiobooks} />
 
